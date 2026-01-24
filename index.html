@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <title>Map</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <link rel="stylesheet"
+            href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+        <style>
+        html, body {
+            margin: 0;
+            height: 100%;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+        }
+
+        #fileUpload {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 6px;
+            border-radius: 4px;
+        }
+    </style>
+    </head>
+    <body>
+
+        <input type="file" id="fileUpload" accept=".json" />
+        <div id="map"></div>
+
+        <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+        <script>
+        const map = L.map('map').setView([0, 0], 2);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        document.getElementById('fileUpload').addEventListener('change', function (event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+
+            reader.onload = function (e) {
+                const data = JSON.parse(e.target.result);
+                if (!data.locations) return;
+
+                const bounds = [];
+
+                data.locations.forEach(([lat, lng]) => {
+                    const marker = L.marker([lat, lng]).addTo(map)
+                        .bindPopup(`Location: ${lat}, ${lng}`);
+                    
+                    marker.on('mouseover', function () {
+                        this.openPopup();
+                    });
+
+                    marker.on('mouseout', function () {
+                        this.closePopup();
+                    });
+
+                    marker.on('click', () => {
+                        const streetViewUrl = `https://www.google.com/maps?q=&layer=c&cbll=${lat},${lng}`;
+                        window.open(streetViewUrl, '_blank');
+                    });
+
+                    bounds.push([lat, lng]);
+                });
+
+                map.fitBounds(bounds);
+            };
+
+            reader.readAsText(file);
+        });
+    </script>
+    </body>
+</html>
